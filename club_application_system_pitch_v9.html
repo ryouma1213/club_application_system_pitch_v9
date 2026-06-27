@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>入部プロセス自動化のご提案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700;900&family=BIZ+UDPGothic:wght@400;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E7E5DE; --paper-2:#EFEEE8; --ink:#16140F; --ink-2:#57534A;
+    --hair:#B6B2A7; --red:#9C3722; --green:#1F4D3A; --green-2:#2E6B4E; --auto:#0E8A3E;
+    --display:"Zen Kaku Gothic New",sans-serif; --body:"BIZ UDPGothic",sans-serif; --mono:"Roboto Mono",monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{background:#100E0A;font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased;overflow:hidden;}
+
+  /* 固定キャンバス 1280x720 を JS で等倍スケール */
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+  .scaler{width:1280px;height:720px;transform-origin:center center;}
+  .deck{position:relative;width:1280px;height:720px;background:var(--paper);border:1px solid var(--ink);
+    overflow:hidden;box-shadow:0 2px 0 0 #000,0 24px 60px rgba(0,0,0,.5);}
+
+  .slide{position:absolute;inset:0;padding:42px 58px;display:none;flex-direction:column;}
+  .slide.active{display:flex;animation:fade .22s ease;}
+  @keyframes fade{from{opacity:0;}to{opacity:1;}}
+
+  .masthead{display:flex;align-items:flex-end;justify-content:space-between;
+    font-family:var(--mono);font-size:13px;letter-spacing:.04em;color:var(--ink);
+    padding-bottom:11px;border-bottom:2.5px solid var(--ink);}
+  .masthead .live{display:flex;align-items:center;gap:.55em;font-weight:700;}
+  .masthead .sq{width:.66em;height:.66em;background:var(--green);display:inline-block;}
+  .masthead .sec{color:var(--ink-2);font-weight:500;letter-spacing:.1em;text-transform:uppercase;}
+
+  .colophon{display:flex;align-items:center;justify-content:space-between;
+    font-family:var(--mono);font-size:11px;letter-spacing:.05em;color:var(--ink-2);
+    padding-top:10px;border-top:1px solid var(--hair);}
+
+  .body{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;padding:18px 0;}
+
+  .eyebrow{display:flex;align-items:center;gap:.7em;font-family:var(--mono);font-weight:700;
+    font-size:13px;letter-spacing:.1em;color:var(--red);margin-bottom:15px;}
+  .eyebrow::before{content:"";width:32px;height:2px;background:var(--red);display:block;}
+  .eyebrow.g{color:var(--green);} .eyebrow.g::before{background:var(--green);}
+  .eyebrow.k{color:var(--ink);} .eyebrow.k::before{background:var(--ink);}
+
+  h1,h2{font-family:var(--display);color:var(--ink);line-height:1.12;letter-spacing:.005em;font-weight:900;}
+  h2{font-size:44px;margin-bottom:20px;}
+  .lead{font-size:19px;line-height:1.75;color:var(--ink-2);max-width:46em;}
+  .lead b{color:var(--ink);font-weight:700;}
+
+  .cover .body{justify-content:flex-end;}
+  .cover h1{font-size:70px;line-height:1.04;margin-bottom:20px;}
+  .cover h1 .accent{color:var(--green);}
+  .cover .sub{font-size:20px;color:var(--ink);font-weight:700;margin-bottom:28px;max-width:38em;}
+  .cover .meta{display:flex;font-family:var(--mono);font-size:13px;color:var(--ink);
+    border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);}
+  .cover .meta span{padding:.7em 1.1em;border-right:1px solid var(--hair);font-weight:500;}
+  .cover .meta span:last-child{border-right:none;}
+
+  .led{border-top:2px solid var(--ink);margin-top:6px;}
+  .led .lrow{display:flex;gap:20px;align-items:baseline;padding:14px 0 14px 18px;
+    border-bottom:1px solid var(--hair);border-left:4px solid var(--red);}
+  .led .lk{font-family:var(--mono);font-weight:700;color:var(--red);font-size:15px;min-width:max-content;letter-spacing:.04em;}
+  .led .lk::before{content:"[ ";} .led .lk::after{content:" ]";}
+  .led .lv{font-size:17px;line-height:1.55;color:var(--ink);}
+  .led .lv b{color:var(--red);font-weight:700;}
+  .consequence{margin-top:18px;background:var(--paper-2);border-left:5px solid var(--red);
+    padding:16px 20px;font-size:17px;line-height:1.6;color:var(--ink);}
+  .consequence b{color:var(--red);font-weight:700;}
+
+  /* ── はじめに（趣旨） ── */
+  .intro{border-top:2px solid var(--ink);margin-top:8px;}
+  .intro .irow{display:flex;gap:22px;align-items:baseline;padding:17px 0 17px 18px;border-bottom:1px solid var(--hair);border-left:4px solid var(--ink);}
+  .intro .irow:last-child{border-bottom:none;}
+  .intro .ik{font-family:var(--mono);font-weight:700;font-size:15px;min-width:5em;letter-spacing:.04em;white-space:nowrap;color:var(--ink);}
+  .intro .ik::before{content:"[ ";} .intro .ik::after{content:" ]";}
+  .intro .irow.q{border-left-color:var(--red);} .intro .irow.q .ik{color:var(--red);}
+  .intro .irow.s{border-left-color:var(--auto);} .intro .irow.s .ik{color:var(--auto);}
+  .intro .iv{font-size:18px;line-height:1.6;color:var(--ink);}
+  .intro .iv b{font-weight:700;}
+
+  /* ── デモ（実演） ── */
+  .demo{display:flex;justify-content:center;margin-top:12px;}
+  .browser{width:100%;max-width:660px;border:2px solid var(--ink);}
+  .browser .bar{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:2px solid var(--ink);background:var(--paper-2);}
+  .browser .bdots{display:flex;gap:6px;}
+  .browser .bdots i{width:9px;height:9px;background:var(--hair);}
+  .browser .url{flex:1;font-family:var(--mono);font-size:13px;color:var(--ink-2);background:var(--paper);border:1px solid var(--hair);padding:6px 13px;letter-spacing:.03em;}
+  .browser .screen{position:relative;aspect-ratio:16/9;background:#100E0A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;}
+  .browser .play{width:84px;height:84px;border:3px solid #E7E5DE;display:flex;align-items:center;justify-content:center;}
+  .browser .play::after{content:"";border-left:30px solid #E7E5DE;border-top:18px solid transparent;border-bottom:18px solid transparent;margin-left:8px;}
+  .browser .scap{font-family:var(--mono);color:#CFC8BB;font-size:14px;letter-spacing:.05em;text-align:center;padding:0 20px;}
+  .browser .scap b{color:#fff;font-weight:700;}
+
+  /* ── 現場の声（問いかけ） ── */
+  .voices{border-top:2px solid var(--ink);margin-top:8px;}
+  .voices .vrow{display:flex;gap:22px;align-items:baseline;padding:17px 0 17px 18px;border-bottom:1px solid var(--hair);border-left:4px solid var(--green);}
+  .voices .vrow:last-child{border-bottom:none;}
+  .voices .vq{font-family:var(--mono);font-weight:700;font-size:14px;color:var(--green);min-width:2.6em;letter-spacing:.06em;}
+  .voices .vt{font-size:18px;line-height:1.55;color:var(--ink);}
+  .vnote{margin-top:16px;font-size:14px;color:var(--ink-2);line-height:1.6;}
+  .vnote b{color:var(--ink);font-weight:700;}
+
+  /* ── 登壇（現場より発言） ── */
+  .speaker{border:2px solid var(--ink);border-top:6px solid var(--green);margin-top:16px;padding:32px 40px;text-align:center;}
+  .speaker .sp-tag{font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.14em;color:var(--green);}
+  .speaker .sp-name{font-family:var(--display);font-weight:900;font-size:46px;color:var(--ink);margin-top:.2em;line-height:1.1;}
+  .speaker .sp-role{font-family:var(--mono);font-size:14px;color:var(--ink-2);margin-top:.55em;letter-spacing:.04em;}
+  .speaker .sp-note{font-size:16px;color:var(--ink-2);line-height:1.6;max-width:34em;margin:18px auto 0;padding-top:16px;border-top:1px solid var(--hair);}
+
+  .flowhead{display:flex;align-items:baseline;gap:1em;margin-bottom:13px;flex-wrap:wrap;}
+  .flowtag{font-family:var(--mono);font-weight:700;font-size:16px;letter-spacing:.12em;padding:.25em .7em;}
+  .flowtag.before{color:#fff;background:var(--red);} .flowtag.after{color:#fff;background:var(--green);}
+  .flowsum{font-size:15px;color:var(--ink-2);}
+  .flowsum b.m{color:var(--red);font-weight:700;} .flowsum b.a{color:var(--green);font-weight:700;}
+  .flow{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);}
+  .fstep{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:16px;
+    padding:7px 10px;border-bottom:1px solid var(--hair);}
+  .fstep:last-child{border-bottom:none;}
+  .fstep .no{font-family:var(--mono);font-weight:700;color:var(--ink-2);font-size:13px;text-align:right;}
+  .fstep .txt{font-size:16px;line-height:1.4;color:var(--ink);}
+  .fstep .code{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.06em;white-space:nowrap;color:var(--ink-2);}
+  .fstep .code::before{content:"[ ";} .fstep .code::after{content:" ]";}
+  .fstep.man{border-left:4px solid var(--red);} .fstep.man .code{color:var(--red);}
+  .fstep.auto{border-left:4px solid var(--auto);} .fstep.auto .code{color:var(--auto);}
+
+  /* ── 削減メトリクス（AFTER） ── */
+  .metric{margin-top:12px;border-top:2px solid var(--green);padding-top:12px;text-align:center;}
+  .metric .m-main{font-family:var(--display);font-weight:900;color:var(--red);font-size:40px;line-height:1;letter-spacing:.01em;}
+  .metric .m-main span{font-size:.58em;}
+  .metric .m-mainsub{font-family:var(--mono);font-size:13px;color:var(--ink-2);margin-top:8px;letter-spacing:.02em;}
+  .metric .m-mainsub b{color:var(--ink);font-weight:700;}
+  .metric .m-alt{font-family:var(--mono);font-size:13px;color:var(--ink-2);margin-top:11px;letter-spacing:.02em;}
+  .metric .m-alt b{color:var(--green);font-weight:700;}
+  .fstep .todo{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--green-2);margin-left:.6em;letter-spacing:.03em;}
+
+  .grid4{display:grid;grid-template-columns:repeat(5,1fr);margin-top:14px;border:2px solid var(--ink);}
+  .acard{padding:16px 14px;border-right:1px solid var(--hair);}
+  .acard:last-child{border-right:none;}
+  .acard .ico{font-family:var(--mono);font-weight:700;color:#fff;background:var(--green);font-size:16px;
+    display:inline-flex;align-items:center;justify-content:center;width:2em;height:2em;margin-bottom:.7em;}
+  .acard h3{font-family:var(--display);font-weight:900;font-size:17px;color:var(--ink);margin-bottom:.45em;line-height:1.2;}
+  .acard p{font-size:13px;line-height:1.55;color:var(--ink-2);}
+  .auto-line{margin-top:18px;border-top:2px solid var(--green);padding-top:14px;
+    font-family:var(--display);font-weight:900;color:var(--green);font-size:20px;letter-spacing:.02em;}
+
+  .cols{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;border:2px solid var(--ink);}
+  .card{padding:22px 24px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);}
+  .card:nth-child(2n){border-right:none;}
+  .card:nth-child(n+3){border-bottom:none;}
+  .card h3{font-family:var(--display);font-weight:900;font-size:21px;color:var(--green);margin-bottom:.45em;}
+  .card h3::before{content:"— ";color:var(--ink-2);}
+  .card p{font-size:16px;line-height:1.6;color:var(--ink-2);}
+  .card p b{color:var(--ink);font-weight:700;}
+
+  .ask{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;border:2px solid var(--ink);}
+  .bignum{padding:34px;text-align:center;border-right:2px solid var(--ink);display:flex;flex-direction:column;justify-content:center;}
+  .bignum .price{font-family:var(--display);font-weight:900;color:var(--ink);line-height:1;font-size:96px;letter-spacing:-.01em;}
+  .bignum .price small{font-size:.3em;font-weight:700;letter-spacing:0;}
+  .bignum .plab{font-family:var(--mono);color:var(--ink-2);margin-top:.9em;font-size:15px;letter-spacing:.08em;}
+  .breakdown{display:flex;flex-direction:column;}
+  .brow{display:flex;justify-content:space-between;align-items:baseline;gap:1em;padding:18px 22px;border-bottom:1px solid var(--hair);}
+  .brow:last-child{border-bottom:none;background:var(--paper-2);}
+  .brow .bk{font-size:16px;color:var(--ink);}
+  .brow .bk small{display:block;color:var(--ink-2);font-size:.76em;margin-top:.25em;}
+  .brow .bv{font-family:var(--mono);font-weight:700;color:var(--ink);font-size:18px;white-space:nowrap;}
+  .brow.plus .bv{color:var(--red);}
+  .note{margin-top:18px;font-size:14px;color:var(--ink-2);line-height:1.65;border-left:4px solid var(--red);padding-left:14px;}
+  .note b{color:var(--red);font-weight:700;} .note .g{color:var(--green);font-weight:700;}
+
+  .closing .body{justify-content:center;}
+  .closing h2{font-size:48px;}
+  .closing .big{font-family:var(--display);font-weight:900;color:var(--ink);font-size:84px;line-height:1;
+    margin:18px 0;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);padding:16px 0;display:inline-block;}
+  .closing .big span{font-size:.34em;color:var(--ink-2);}
+
+  /* ── ご契約方法（2案） ── */
+  .plans{display:grid;grid-template-columns:1fr 1fr;margin-top:16px;border:2px solid var(--ink);}
+  .plan{display:flex;flex-direction:column;border-right:2px solid var(--ink);}
+  .plan:last-child{border-right:none;}
+  .plan .ph{display:flex;align-items:center;gap:.7em;padding:13px 22px;border-bottom:1px solid var(--hair);border-top:5px solid var(--auto);}
+  .plan.b .ph{border-top:5px solid var(--ink);}
+  .plan .pno{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.1em;color:#fff;background:var(--auto);padding:.25em .6em;}
+  .plan.b .pno{background:var(--ink);}
+  .plan .pt{font-family:var(--display);font-weight:900;font-size:21px;color:var(--ink);}
+  .plan .pamount{padding:13px 22px;border-bottom:1px solid var(--hair);}
+  .plan .pa-lab{font-family:var(--mono);font-size:11px;color:var(--ink-2);letter-spacing:.06em;margin-bottom:.4em;}
+  .plan .pa-val{font-family:var(--display);font-weight:900;font-size:31px;color:var(--ink);line-height:1.05;}
+  .plan .pa-val small{font-size:.42em;font-weight:700;color:var(--ink-2);letter-spacing:.02em;}
+  .plan .pbody{padding:13px 22px;display:flex;flex-direction:column;gap:10px;flex:1;}
+  .plan .pli{display:flex;gap:.9em;font-size:14.5px;line-height:1.5;color:var(--ink);}
+  .plan .pli .pk{font-family:var(--mono);font-weight:700;font-size:11px;color:var(--ink-2);min-width:4.2em;letter-spacing:.03em;padding-top:.2em;}
+  .plan .pfoot{padding:12px 22px;border-top:1px solid var(--hair);background:var(--paper-2);font-size:13px;color:var(--ink-2);line-height:1.5;}
+  .plan .pfoot b{color:var(--ink);font-weight:700;}
+  .plan-note{margin-top:14px;border-left:4px solid var(--green);padding-left:14px;font-size:14px;color:var(--ink-2);line-height:1.6;}
+  .plan-note b{color:var(--ink);font-weight:700;}
+  .includes{margin-top:14px;border-top:1px solid var(--hair);padding-top:13px;}
+  .includes .inc-h{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--green);letter-spacing:.06em;margin-bottom:10px;}
+  .includes .inc-items{display:flex;flex-wrap:wrap;gap:11px 28px;}
+  .includes .inc-item{font-size:15px;color:var(--ink);display:flex;align-items:center;gap:.55em;}
+  .includes .inc-item::before{content:"";width:7px;height:7px;background:var(--green);flex:none;}
+  .includes .inc-foot{margin-top:13px;font-size:13px;color:var(--ink-2);line-height:1.7;}
+
+  .nav{position:fixed;bottom:15px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:10px;z-index:20;}
+  .nav button{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.04em;background:var(--paper);color:var(--ink);
+    border:1px solid var(--ink);padding:8px 15px;cursor:pointer;transition:background .12s,color .12s;}
+  .nav button:hover{background:var(--ink);color:var(--paper);}
+  .nav button:focus-visible{outline:2px solid var(--green);outline-offset:2px;}
+  .counter{font-family:var(--mono);font-size:12px;color:rgba(231,229,222,.85);min-width:58px;text-align:center;letter-spacing:.06em;}
+  .dots{position:fixed;bottom:50px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:20;}
+  .dots i{width:9px;height:3px;background:rgba(231,229,222,.32);cursor:pointer;transition:background .15s;}
+  .dots i.on{background:var(--green-2);}
+  .hint{position:fixed;top:14px;right:18px;font-family:var(--mono);font-size:11px;color:rgba(231,229,222,.4);letter-spacing:.05em;z-index:20;}
+  @media (prefers-reduced-motion:reduce){.slide.active{animation:none;}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="scaler" id="scaler">
+  <div class="deck" id="deck">
+<section class="slide cover active">
+  <div class="masthead"><span class="live"><span class="sq"></span>稼働中 · 入部申請システム</span><span class="sec">提案 / PROPOSAL</span></div>
+  <div class="body">
+    <div class="eyebrow k">日本維新の会 学生局 様 ／ ご提案</div>
+    <h1>入部の手続きを、<br><span class="accent">人の手から自動へ。</span></h1>
+    <div class="sub">これまで手作業だった入部対応を自動化し、プロセスを短くする仕組みです。</div>
+    <div class="meta"><span>入部受付を自動化</span><span>担当者の手間を削減</span><span>希望者を待たせない</span></div>
+  </div>
+  <div class="colophon"><span>日本維新の会 学生局 様</span><span>入部申請システム / 保守費用のご相談</span></div>
+</section>
+<section class="slide">
+  <div class="masthead"><span class="live"><span class="sq"></span>稼働中 · 入部申請システム</span><span class="sec">はじめに / INTRO</span></div>
+  <div class="body">
+    <div class="eyebrow k">はじめに ── 本日ご相談したいこと</div>
+    <h2>入部対応の負担をなくすアプリ。<br>その費用のご相談です。</h2>
+    <div class="intro">
+      <div class="irow q"><span class="ik">課題</span><span class="iv">入部対応が<b>すべて人の手</b>で回り、手続きが滞って、党本部への苦情や学生局の印象低下につながっていた。</span></div>
+      <div class="irow s"><span class="ik">解決</span><span class="iv">その手作業を<b>自動化するアプリ</b>を作りました。担当者決定・日程調整・面談リンク送付・名簿管理まで、自動で進みます。</span></div>
+      <div class="irow c"><span class="ik">ご相談</span><span class="iv">このアプリを<b>止めずに動かし続けるための費用</b>について、ご相談させてください。</span></div>
+    </div>
+  </div>
+  <div class="colophon"><span>日本維新の会 学生局 様</span><span>入部申請システム / 保守費用のご相談</span></div>
+</section>
+<section class="slide">
+  <div class="masthead"><span class="live"><span class="sq"></span>稼働中 · 入部申請システム</span><span class="sec">01 — 課題</span></div>
+  <div class="body">
+    <div class="eyebrow">これまでの課題</div>
+    <h2>入部対応を、すべて人の手で<br>回していました。</h2>
+    <div class="led">
+      <div class="lrow"><span class="lk">見張り</span><span class="lv">入部希望者が来たかどうか、<b>公式LINEを定期的に見て確認</b>しないと気づけない。</span></div>
+      <div class="lrow"><span class="lk">属人化</span><span class="lv"><b>総務課長がタスク管理をしないと手続きが進まない</b>。担当が動くまで止まる。</span></div>
+      <div class="lrow"><span class="lk">日程調整</span><span class="lv">面談のために<b>予定を合わせて、返事を手で送る</b>往復が発生する。</span></div>
+    </div>
+    <div class="consequence">その結果、<b>入部プロセスが伸びる</b>ことがあり、対応の遅れから<b>党本部への苦情</b>や<b>学生局の印象低下</b>につながることもありました。</div>
+  </div>
+  <div class="colophon"><span>日本維新の会 学生局 様</span><span>入部申請システム / 保守費用のご相談</span></div>
+</section>
+<section class="slide">
+  <div class="masthead"><span class="live"><span class="sq"></span>稼働中 · 入部申請システム</span><span class="sec">02 — 導入前</span></div>
+  <div class="body">
+    <div class="flowhead"><span class="flowtag before">BEFORE</span><span class="flowsum">導入前 ── 10工程のうち <b class="m">7つが人の手</b>。担当が動くまで前に進みません。</span></div>
+    <div class="flow">
+      <div class="fstep"><span class="no">01</span><span class="txt">入部希望者が公式LINEに友だち追加</span><span class="code">きっかけ</span></div>
+      <div class="fstep man"><span class="no">02</span><span class="txt">GoogleフォームのURLを手で送る</span><span class="code">手作業</span></div>
+      <div class="fstep"><span class="no">03</span><span class="txt">フォーム回答がLINEグループに通知される</span><span class="code">通知のみ</span></div>
+      <div class="fstep man"><span class="no">04</span><span class="txt">課長が担当者を決めて指示する</span><span class="code">手作業</span></div>
+      <div class="fstep man"><span class="no">05</span><span class="txt">自分のカレンダーを確認する</span><span class="code">手作業</span></div>
+      <div class="fstep man"><span class="no">06</span><span class="txt">Google Meetのリンクを生成する</span><span class="code">手作業</span></div>
+      <div class="fstep man"><span class="no">07</span><span class="txt">日程調整のメッセージ（Google MeetのURL等）を個別に送る</span><span class="code">手作業</span></div>
+      <div class="fstep"><span class="no">08</span><span class="txt">面談</span><span class="code">面談</span></div>
+      <div class="fstep man"><span class="no">09</span><span class="txt">名簿（Google Sheets）へ手で反映・転記する</span><span class="code">手作業</span></div>
+      <div class="fstep man"><span class="no">10</span><span class="txt">Discordへの案内・LINEグループ招待を手で行う</span><span class="code">手作業</span></div>
+    </div>
+  </div>
+  <div class="colophon"><span>日本維新の会 学生局 様</span><span>入部申請システム / 保守費用のご相談</span></div>
+</section>
+<section class="slide">
+  <div class="masthead"><span class="live"><span class="sq"></span>稼働中 · 入部申請システム</span><span class="sec">03 — 導入後</span></div>
+  <div class="body">
+    <div class="flowhead"><span class="flowtag after">AFTER</span><span class="flowsum">導入後 ── 人の手が要るのは <b class="a">「承認」と「Discord・LINE案内」</b>だけ。あとは自動で進みます。</span></div>
+    <div class="flow">
+      <div class="fstep"><span class="no">01</span><span class="txt">入部希望者が公式LINEに友だち追加</span><span class="code">きっかけ</span></div>
+      <div class="fstep auto"><span class="no">02</span><span class="txt">自動応答で、申請フォームのURLが届く</span><span class="code">自動</span></div>
+      <div class="fstep"><span class="no">03</span><span class="txt">希望者がフォームを送信する</span><span class="code">希望者</span></div>
+      <div class="fstep auto"><span class="no">04</span><span class="txt">都道府県から、管轄支部・担当者を自動で選別</span><span class="code">自動</span></div>
+      <div class="fstep auto"><span class="no">05</span><span class="txt">送信後すぐ、その場で日程調整（Timerex）を表示</span><span class="code">自動</span></div>
+      <div class="fstep auto"><span class="no">06</span><span class="txt">面談が確定すると、Google Meetリンクが自動でメール送付</span><span class="code">自動</span></div>
+      <div class="fstep"><span class="no">07</span><span class="txt">面談</span><span class="code">面談</span></div>
+      <div class="fstep man"><span class="no">08</span><span class="txt">管理者が承認する（入部可否を判断）</span><span class="code">手動</span></div>
+      <div class="fstep auto"><span class="no">09</span><span class="txt">名簿がGoogle Sheetsへ自動で反映</span><span class="code">自動</span></div>
+      <div class="fstep man"><span class="no">10</span><span class="txt">Discordへの案内・LINEグループ招待を手で行う</span><span class="code">手動</span></div>
+    </div>
+    <div class="metric">
+      <div class="m-main">手作業 約71<span>%</span> 削減</div>
+      <div class="m-mainsub">手作業の工程 <b>7 → 2</b>（承認・Discord・LINE案内）</div>
+    </div>
+  </div>
+  <div class="colophon"><span>日本維新の会 学生局 様</span><span>入部申請システム / 保守費用のご相談</span></div>
+</section>
+<section class="slide">
+  <div class="masthead"><span class="live"><span class="sq"></span>稼働中 · 入部申請システム</span><span class="sec">04 — 自動化</span></div>
+  <div class="body">
+    <div class="eyebrow g">自動化したのは、この5つ</div>
+    <h2>人が手で処理していた作業を、<br>システムが肩代わりします。</h2>
+    <div class="grid4">
+      <div class="acard"><span class="ico">01</span><h3>担当者の決定</h3><p>都道府県から管轄支部・担当者を自動で割り当て。</p></div>
+      <div class="acard"><span class="ico">02</span><h3>日程調整</h3><p>希望者が自分の都合でその場で予約。往復のやり取り不要。</p></div>
+      <div class="acard"><span class="ico">03</span><h3>Meet URLの送付</h3><p>面談リンクを自動でメール送付。送り忘れがない。</p></div>
+      <div class="acard"><span class="ico">04</span><h3>名簿管理</h3><p>承認すればGoogle Sheetsへ自動で反映。転記いらず。</p></div>
+      <div class="acard"><span class="ico">05</span><h3>タスク自動通知</h3><p>ToDoアプリが、対応状況を定期的に自動でお知らせ。抜け漏れを防ぐ。</p></div>
+    </div>
+    <div class="auto-line">担当者決定・日程調整・Meet URL送付・名簿管理・タスク通知 ── すべて自動。</div>
+  </div>
+  <div class="colophon"><span>日本維新の会 学生局 様</span><span>入部申請システム / 保守費用のご相談</span></div>
+</section>
+<section class="slide">
+  <div class="masthead"><span class="live"><span class="sq"></span>稼働中 · 入部申請システム</span><span class="sec">05 — メリット</span></div>
+  <div class="body">
+    <div class="eyebrow g">学生局にとってのメリット</div>
+    <h2>入部プロセスが短くなり、<br>印象も守れます。</h2>
+    <div class="cols">
+      <div class="card"><h3>プロセスが短くなる</h3><p>担当決め・日程調整・リンク送付の<b>待ち時間がなくなり</b>、申請から面談までが速く進みます。</p></div>
+      <div class="card"><h3>希望者がストレスフリー</h3><p>連絡待ちで放置されず、<b>自分のタイミングで日程を選べます</b>。最初の印象が良くなります。</p></div>
+      <div class="card"><h3>苦情・印象低下を防げる</h3><p>対応漏れや遅れが起きにくくなり、<b>党本部への苦情や学生局の印象低下を防ぎやすくなります</b>。</p></div>
+      <div class="card"><h3>担当者の負担が減る</h3><p>総務課長や担当者が手で回す必要がなくなり、<b>「その人が動かないと止まる」状態</b>から抜け出せます。</p></div>
+    </div>
+  </div>
+  <div class="colophon"><span>日本維新の会 学生局 様</span><span>入部申請システム / 保守費用のご相談</span></div>
+</section>
+<section class="slide">
+  <div class="masthead"><span class="live"><span class="sq"></span>稼働中 · 入部申請システム</span><span class="sec">06 — デモ</span></div>
+  <div class="body">
+    <div class="eyebrow g">デモ / LIVE DEMO</div>
+    <h2>実際の動きを、ご覧ください。</h2>
+    <div class="demo">
+      <!-- 実際の動画を入れる場合: 下の .screen の中身を <video src="動画.mp4" controls style="width:100%;height:100%;object-fit:cover"></video> に置き換えてください -->
+      <div class="browser">
+        <div class="bar"><span class="bdots"><i></i><i></i><i></i></span><span class="url">join.ishin-students.com</span></div>
+        <div class="screen">
+          <div class="play"></div>
+          <div class="scap"><b>申請フォーム → 日程調整 → 自動返信</b> までの流れを実演します</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="colophon"><span>日本維新の会 学生局 様</span><span>入部申請システム / 保守費用のご相談</span></div>
+</section>
+<section class="slide">
+  <div class="masthead"><span class="live"><span class="sq"></span>稼働中 · 入部申請システム</span><span class="sec">07 — 現場の声</span></div>
+  <div class="body">
+    <div class="eyebrow g">現場の声 / LIVE</div>
+    <h2>ここで、現場より<br>ひとこといただきます。</h2>
+    <div class="speaker">
+      <div class="sp-tag">登壇者 / SPEAKER</div>
+      <div class="sp-name">総務課長</div>
+      <div class="sp-role">入部システムを担当するまとめ役</div>
+      <div class="sp-note">現場での実感と、このシステム導入への考えを、直接お話しいただきます。</div>
+    </div>
+  </div>
+  <div class="colophon"><span>日本維新の会 学生局 様</span><span>入部申請システム / 保守費用のご相談</span></div>
+</section>
+<section class="slide">
+  <div class="masthead"><span class="live"><span class="sq"></span>稼働中 · 入部申請システム</span><span class="sec">08 — ご契約方法</span></div>
+  <div class="body">
+    <div class="eyebrow k">ご契約方法（2案）</div>
+    <h2>ご契約は、2通りから<br>お選びいただけます。</h2>
+    <div class="plans">
+      <div class="plan a">
+        <div class="ph"><span class="pno">案 1</span><span class="pt">業務委託（保守）</span></div>
+        <div class="pamount"><div class="pa-lab">いただくもの ── 継続</div><div class="pa-val">5,000<small> 円／月</small></div></div>
+        <div class="pbody">
+          <div class="pli"><span class="pk">内容</span><span>サーバー費・障害対応を、こちらで継続して引き受けます。</span></div>
+          <div class="pli"><span class="pk">別途</span><span>機能の追加・改修は、その都度ご相談。</span></div>
+          <div class="pli"><span class="pk">学生局</span><span>手間なし。運用は任せきりにできます。</span></div>
+        </div>
+        <div class="pfoot"><b>こんな場合に</b> ── 運用を気にせず、使い続けたいとき。</div>
+      </div>
+      <div class="plan b">
+        <div class="ph"><span class="pno">案 2</span><span class="pt">初期費用のみ</span></div>
+        <div class="pamount"><div class="pa-lab">いただくもの ── 一括</div><div class="pa-val">初期費用のみ<small>（金額はご相談）</small></div></div>
+        <div class="pbody">
+          <div class="pli"><span class="pk">内容</span><span>構築の対価を一度だけ。以後の月額保守費はいただきません。</span></div>
+          <div class="pli"><span class="pk">学生局</span><span>以後のサーバー費（月 約4,400円）と運用は、学生局側でご負担。</span></div>
+        </div>
+        <div class="pfoot"><b>こんな場合に</b> ── ランニングコストを自前で管理したいとき。</div>
+      </div>
+    </div>
+  </div>
+  <div class="colophon"><span>日本維新の会 学生局 様</span><span>入部申請システム / 保守費用のご相談</span></div>
+</section>
+<section class="slide">
+  <div class="masthead"><span class="live"><span class="sq"></span>稼働中 · 入部申請システム</span><span class="sec">09 — ご相談</span></div>
+  <div class="body">
+    <div class="eyebrow k">この仕組みを、止めずに続けるために</div>
+    <h2>保守費用として、月5,000円。</h2>
+    <div class="ask">
+      <div class="bignum"><div class="price">¥5,000<small> ／月</small></div><div class="plab">1日あたり 約167円</div></div>
+      <div class="breakdown">
+        <div class="brow"><span class="bk">サーバー運用の実費<small>月の日数で約4,300〜4,400円</small></span><span class="bv">約 4,400 円</span></div>
+        <div class="brow plus"><span class="bk">保守・予備分<small>不具合対応・更新作業の備え</small></span><span class="bv">+ 約 600 円</span></div>
+        <div class="brow"><span class="bk"><b>合計</b></span><span class="bv">5,000 円／月</span></div>
+      </div>
+    </div>
+    <div class="includes">
+      <div class="inc-h">月額保守に含まれるもの</div>
+      <div class="inc-items">
+        <span class="inc-item">サーバー稼働維持</span>
+        <span class="inc-item">障害発生時の一次対応</span>
+        <span class="inc-item">軽微な設定変更</span>
+        <span class="inc-item">月1回程度の稼働確認</span>
+      </div>
+      <div class="inc-foot">※ 機能追加・大幅改修は別途ご相談。　※ 月額をさらに抑えたい場合も別途ご相談ください。</div>
+    </div>
+    
+  </div>
+  <div class="colophon"><span>日本維新の会 学生局 様</span><span>入部申請システム / 保守費用のご相談</span></div>
+</section>
+<section class="slide closing">
+  <div class="masthead"><span class="live"><span class="sq"></span>稼働中 · 入部申請システム</span><span class="sec">10 — まとめ</span></div>
+  <div class="body">
+    <div class="eyebrow k">ご検討よろしくお願いします</div>
+    <h2>人の手を減らし、入部の入口を<br>速く・スムーズに保ちます。</h2>
+    <div class="big">¥5,000 <span>／月</span></div>
+    <p class="lead">ご質問があれば、その場でお答えします。</p>
+  </div>
+  <div class="colophon"><span>日本維新の会 学生局 様</span><span>入部申請システム / 保守費用のご相談</span></div>
+</section>
+  </div>
+  </div>
+</div>
+
+<div class="hint">← → でスライド送り</div>
+<div class="dots" id="dots"></div>
+<div class="nav">
+  <button id="prev">‹ 前へ</button>
+  <span class="counter" id="counter">1 / 12</span>
+  <button id="next">次へ ›</button>
+</div>
+
+<script>
+  // 固定キャンバスを画面に合わせて等倍スケール（重なり防止の要）
+  const scaler = document.getElementById('scaler');
+  function fit(){
+    const availW = window.innerWidth - 40;
+    const availH = window.innerHeight - 96; // 下部ナビ分を確保
+    const s = Math.min(availW / 1280, availH / 720, 1.2);
+    scaler.style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit);
+
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dotsWrap = document.getElementById('dots');
+  const counter = document.getElementById('counter');
+  let i = 0;
+  slides.forEach((_, idx) => { const d = document.createElement('i'); d.addEventListener('click', () => go(idx)); dotsWrap.appendChild(d); });
+  const dots = Array.from(dotsWrap.children);
+  function go(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
+    dots.forEach((d, idx) => d.classList.toggle('on', idx === i));
+    counter.textContent = (i + 1) + ' / ' + slides.length;
+  }
+  const nextSlide = () => go(i + 1), prevSlide = () => go(i - 1);
+  document.getElementById('next').addEventListener('click', nextSlide);
+  document.getElementById('prev').addEventListener('click', prevSlide);
+  document.addEventListener('keydown', (e) => {
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();nextSlide();}
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prevSlide();}
+    if(e.key==='Home'){go(0);} if(e.key==='End'){go(slides.length-1);}
+  });
+  document.getElementById('deck').addEventListener('click', (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    (e.clientX - r.left > r.width/2) ? nextSlide() : prevSlide();
+  });
+  fit(); go(0);
+</script>
+</body>
+</html>
